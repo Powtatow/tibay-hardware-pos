@@ -161,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Public sign-up is off: the owner adds users.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

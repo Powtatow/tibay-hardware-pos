@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToBranch;
 use App\Enums\StockReason;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use LogicException;
 /** The stock diary. Rows are written once and never changed. */
 class StockLog extends Model
 {
+    use BelongsToBranch;
+
     const UPDATED_AT = null;
 
     protected $guarded = [];
@@ -29,11 +32,6 @@ class StockLog extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
-    }
-
-    public function branch(): BelongsTo
-    {
-        return $this->belongsTo(Branch::class);
     }
 
     public function user(): BelongsTo
