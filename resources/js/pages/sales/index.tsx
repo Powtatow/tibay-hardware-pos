@@ -1,8 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Pager, type PageLink } from '@/components/pager';
 import { StatusChip } from '@/components/status-chip';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { peso } from '@/lib/format';
 
@@ -12,6 +13,7 @@ type Props = { sales: { data: Row[]; links: PageLink[]; total: number }; branche
 
 export default function SalesIndex({ sales, branches, filters }: Props) {
     const [q, setQ] = useState(filters.q);
+    const role = usePage().props.auth.user.role;
     const go = (next: Partial<Filters>) => router.get('/sales', { ...filters, q, ...next }, { preserveState: true, replace: true });
     const select = 'h-11 rounded-md border border-input bg-card px-3 text-sm';
 
@@ -19,7 +21,11 @@ export default function SalesIndex({ sales, branches, filters }: Props) {
         <>
             <Head title="Sales" />
             <div className="flex flex-col gap-5 p-4 md:p-7">
-                <PageHeader eyebrow={`${sales.total} sales`} title="Sales" />
+                <PageHeader eyebrow={`${sales.total} sales`} title="Sales">
+                    {role !== 'cashier' && (
+                        <Button asChild variant="outline" className="h-11"><Link href="/sales/paper">Enter paper sale</Link></Button>
+                    )}
+                </PageHeader>
                 <form className="flex flex-wrap gap-2.5" onSubmit={(e) => { e.preventDefault(); go({ q }); }}>
                     <label htmlFor="sq" className="sr-only">Receipt number</label>
                     <Input id="sq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Receipt number, e.g. A-000123" className="h-11 min-w-0 flex-[1_1_220px] bg-card font-mono" />

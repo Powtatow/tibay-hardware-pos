@@ -24,6 +24,7 @@ type Props = {
     branches: { id: number; name: string }[];
     products: Product[];
     discountLimit: number | null;
+    paper: boolean;
 };
 type CartLine = { key: string; product: Product; unit: Unit | null; qty: string };
 
@@ -34,7 +35,7 @@ const toCentavos = (s: string) => {
     return /^\d+(\.\d{1,2})?$/.test(clean) ? Math.round(parseFloat(clean) * 100) : NaN;
 };
 
-export default function Pos({ branch, branches, products, discountLimit }: Props) {
+export default function Pos({ branch, branches, products, discountLimit, paper }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export default function Pos({ branch, branches, products, discountLimit }: Props
     const [discValue, setDiscValue] = useState('');
     const [discReason, setDiscReason] = useState('');
     const [busy, setBusy] = useState(false);
+    const [soldAt, setSoldAt] = useState('');
     const searchRef = useRef<HTMLInputElement>(null);
 
     const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))] as string[], [products]);
@@ -106,8 +108,9 @@ export default function Pos({ branch, branches, products, discountLimit }: Props
     const complete = () => {
         setBusy(true);
         router.post(
-            '/sales',
+            paper ? '/sales/paper' : '/sales',
             {
+                sold_at: soldAt,
                 branch_id: branch.id,
                 lines: cart.map((l) => ({ product_id: l.product.id, product_unit_id: l.unit?.id ?? null, qty: l.qty })),
                 payment_method: method,
@@ -119,15 +122,15 @@ export default function Pos({ branch, branches, products, discountLimit }: Props
         );
     };
 
-    const canComplete = cart.length > 0 && !busy && (method === 'gcash' ? gcashRef.trim() !== '' : change !== null && change >= 0);
+    const canComplete = cart.length > 0 && !busy && (!paper || soldAt !== '') && (method === 'gcash' ? gcashRef.trim() !== '' : change !== null && change >= 0);
 
     return (
         <>
-            <Head title="Sell" />
+            <Head title={paper ? 'Paper sale' : 'Sell'} />
             <div className="flex flex-wrap content-start gap-5 p-4 md:p-6">
                 <section aria-label="Find items" className="flex min-w-0 flex-[3_1_420px] flex-col gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-[26px] font-bold">Sell</h1>
+                        <h1 className="text-[26px] font-bold">{paper ? 'Enter a paper sale' : 'Sell'}</h1>
                         {branches.length > 0 ? (
                             <label className="flex items-center gap-2 text-sm">
                                 Branch
@@ -141,6 +144,17 @@ export default function Pos({ branch, branches, products, discountLimit }: Props
                             <span className="text-sm text-muted-foreground">{branch.name} branch</span>
                         )}
                     </div>
+                    {paper && (
+                        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-input bg-surface-2 p-3">
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="soldAt" className="text-sm font-semibold">When did the sale happen?</label>
+                                <Input id="soldAt" type="datetime-local" value={soldAt} onChange={(e) => setSoldAt(e.target.value)} className="h-11 w-fit bg-card" />
+                            </div>
+                            <p className="flex-[1_1_220px] text-[13px] text-muted-foreground">
+                                Copy it from the paper. The sale is marked “From paper”. Stock still can’t go below zero, so do a Recount first if needed.
+                            </p>
+                        </div>
+                    )}
                     <div className="relative">
                         <label htmlFor="search" className="sr-only">Search or scan</label>
                         <ScanBarcode className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -286,8 +300,8 @@ export default function Pos({ branch, branches, products, discountLimit }: Props
                                 <Input id="gcash" value={gcashRef} onChange={(e) => setGcashRef(e.target.value)} className="h-11 font-mono" />
                             </div>
                         )}
-                        {(errors.sale || errors.branch_id) && (
-                            <p role="alert" className="rounded-md bg-bad-bg px-3 py-2 text-sm font-medium text-bad">{errors.sale || errors.branch_id}</p>
+                        {(errors.sale || errors.branch_id || errors.sold_at) && (
+                            <p role="alert" className="rounded-md bg-bad-bg px-3 py-2 text-sm font-medium text-bad">{errors.sale || errors.branch_id || errors.sold_at}</p>
                         )}
                         <Button variant="safety" className="h-[54px] text-base" disabled={!canComplete} onClick={complete}>
                             {busy ? 'Saving…' : `Complete sale · ${peso(total)}`}

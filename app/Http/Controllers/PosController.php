@@ -11,6 +11,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\SaleService;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,10 +31,31 @@ class PosController extends Controller
             'branches' => $request->user()->isOwner() ? Branch::orderBy('id')->get(['id', 'name']) : [],
             'products' => $this->catalog($branch),
             'discountLimit' => $request->user()->discountLimitBasisPoints(),
+            'paper' => false,
         ]);
     }
 
-    public function store(Request $request, SaleService $sales): RedirectResponse
+    /** Same screen, plus the real date/time, for sales written on paper during an outage. */
+    public function paperForm(Request $request): Response
+    {
+        return $this->index($request)->with('paper', true);
+    }
+
+    public function paperStore(Request $request, SaleService $sales): RedirectResponse
+    {
+        $request->validate(['sold_at' => ['required', 'date']], ['sold_at.required' => 'Enter when the sale happened.']);
+        $soldAt = CarbonImmutable::parse($request->input('sold_at'));
+        if ($soldAt->isFuture()) {
+            throw ValidationException::withMessages(['sold_at' => 'The sale time cannot be in the future.']);
+        }
+        if ($soldAt->lt(now()->subDays(30))) {
+            throw ValidationException::withMessages(['sold_at' => 'Paper sales older than 30 days cannot be entered.']);
+        }
+
+        return $this->store($request, $sales, $soldAt);
+    }
+
+    public function store(Request $request, SaleService $sales, ?CarbonImmutable $paperTime = null): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validate([
@@ -55,7 +77,7 @@ class PosController extends Controller
 
         try {
             $cash = ($data['cash_given'] ?? '') === '' ? null : Money::fromInput($data['cash_given']);
-            $sale = $sales->complete($user, $branch, $data['lines'], PaymentMethod::from($data['payment_method']), $cash, $data['gcash_ref'] ?? null, $data['discount'] ?? null);
+            $sale = $sales->complete($user, $branch, $data['lines'], PaymentMethod::from($data['payment_method']), $cash, $data['gcash_ref'] ?? null, $data['discount'] ?? null, $paperTime, $paperTime !== null);
         } catch (SaleRuleViolation|InsufficientStock|InvalidArgumentException $e) {
             throw ValidationException::withMessages(['sale' => $e->getMessage()]);
         }

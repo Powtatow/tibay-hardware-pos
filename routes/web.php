@@ -32,6 +32,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('returns/{return}/approve', [ReturnController::class, 'approve'])->name('returns.approve');
     Route::post('returns/{return}/reject', [ReturnController::class, 'reject'])->name('returns.reject');
 
+    Route::middleware('role:owner,manager')->group(function () {
+        Route::get('sales/paper', [PosController::class, 'paperForm'])->name('sales.paper');
+        Route::post('sales/paper', [PosController::class, 'paperStore'])->name('sales.paper.store');
+    });
+
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
     Route::get('sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
     Route::post('sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
