@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('pos', [PosController::class, 'index'])->name('pos.index');
     Route::post('sales', [PosController::class, 'store'])->name('sales.store');
     Route::get('sales/{sale}/receipt', [PosController::class, 'receipt'])->name('sales.receipt');
+
+    Route::get('returns', [ReturnController::class, 'index'])->name('returns.index');
+    Route::get('returns/create', [ReturnController::class, 'create'])->name('returns.create');
+    Route::post('returns', [ReturnController::class, 'store'])->name('returns.store');
+    Route::get('returns/{return}', [ReturnController::class, 'show'])->name('returns.show');
+    Route::post('returns/{return}/approve', [ReturnController::class, 'approve'])->name('returns.approve');
+    Route::post('returns/{return}/reject', [ReturnController::class, 'reject'])->name('returns.reject');
 
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
     Route::get('sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
