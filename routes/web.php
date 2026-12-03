@@ -4,6 +4,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -35,7 +36,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
 
     Route::middleware('role:owner,manager')->group(function () {
-        Route::inertia('transfers', 'transfers/index')->name('transfers.index');
+        Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');
+        Route::get('transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+        Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+        Route::get('transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+        Route::post('transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('transfers.receive');
+        Route::post('transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
         Route::inertia('stock/adjust', 'stock/adjust')->name('stock.adjust');
         Route::inertia('diary', 'diary/index')->name('diary.index');
         Route::inertia('reports', 'reports/index')->name('reports.index');
