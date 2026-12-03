@@ -36,7 +36,7 @@ class PosController extends Controller
     }
 
     /** Same screen, plus the real date/time, for sales written on paper during an outage. */
-    public function paperForm(Request $request): Response
+    public function paperPage(Request $request): Response
     {
         return $this->index($request)->with('paper', true);
     }

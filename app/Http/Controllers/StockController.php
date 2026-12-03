@@ -24,7 +24,7 @@ use Inertia\Response;
 /** Stock fixes (damaged, lost, recount) and the read-only stock diary. */
 class StockController extends Controller
 {
-    public function adjustForm(Request $request): Response
+    public function adjustPage(Request $request): Response
     {
         return Inertia::render('stock/adjust', [
             'branches' => $request->user()->isOwner() ? Branch::orderBy('id')->get(['id', 'name']) : [],

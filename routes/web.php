@@ -33,7 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('returns/{return}/reject', [ReturnController::class, 'reject'])->name('returns.reject');
 
     Route::middleware('role:owner,manager')->group(function () {
-        Route::get('sales/paper', [PosController::class, 'paperForm'])->name('sales.paper');
+        Route::get('sales/paper', [PosController::class, 'paperPage'])->name('sales.paper');
         Route::post('sales/paper', [PosController::class, 'paperStore'])->name('sales.paper.store');
     });
 
@@ -48,7 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
         Route::post('transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('transfers.receive');
         Route::post('transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
-        Route::get('stock/adjust', [StockController::class, 'adjustForm'])->name('stock.adjust');
+        Route::get('stock/adjust', [StockController::class, 'adjustPage'])->name('stock.adjust');
         Route::post('stock/adjust', [StockController::class, 'adjust'])->name('stock.adjust.store');
         Route::get('diary', [StockController::class, 'diary'])->name('diary.index');
         Route::inertia('reports', 'reports/index')->name('reports.index');
