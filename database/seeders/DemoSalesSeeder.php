@@ -31,13 +31,15 @@ class DemoSalesSeeder extends Seeder
             $cashiers = User::where('branch_id', $branch->id)->where('role', Role::Cashier)->get();
             $perDay = $branch->receipt_prefix === 'A' ? [14, 26] : [8, 16];
 
-            for ($daysAgo = 60; $daysAgo >= 1; $daysAgo--) {
+            for ($daysAgo = 60; $daysAgo >= 0; $daysAgo--) {
                 $day = CarbonImmutable::today()->subDays($daysAgo);
                 if ($daysAgo % 7 === 0) {
                     $this->weeklyDelivery($branch);
                 }
                 $count = mt_rand(...$perDay) - ($day->isSunday() ? 6 : 0);
-                $times = collect(range(1, max(1, $count)))->map(fn () => $day->setTime(mt_rand(8, 17), mt_rand(0, 59)))->sort()->values();
+                $times = collect(range(1, max(1, $count)))->map(fn () => $day->setTime(mt_rand(8, 17), mt_rand(0, 59)))
+                    ->filter(fn ($t) => $t->isPast()) // today: only sales up to now
+                    ->sort()->values();
 
                 foreach ($times as $time) {
                     $lines = [];

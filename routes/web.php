@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockController;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [ReportController::class, 'dashboard'])->name('dashboard');
 
     Route::get('products', [ProductController::class, 'index'])->name('products.index');
     Route::middleware('role:owner')->group(function () {
@@ -51,7 +52,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('stock/adjust', [StockController::class, 'adjustPage'])->name('stock.adjust');
         Route::post('stock/adjust', [StockController::class, 'adjust'])->name('stock.adjust.store');
         Route::get('diary', [StockController::class, 'diary'])->name('diary.index');
-        Route::inertia('reports', 'reports/index')->name('reports.index');
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
     });
 
     Route::middleware('role:owner')->group(function () {
