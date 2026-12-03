@@ -47,7 +47,9 @@ class TransferService
                 if ($qty <= 0) {
                     throw new SaleRuleViolation("Enter how many {$product->name} to send.");
                 }
-                $unit = ($line['product_unit_id'] ?? null) ? $product->units->firstWhere('id', (int) $line['product_unit_id']) : null;
+                $unit = ($line['product_unit_id'] ?? null)
+                    ? ($product->units->firstWhere('id', (int) $line['product_unit_id']) ?? throw new SaleRuleViolation("Pick a unit for {$product->name} again."))
+                    : null;
                 $base = $this->sales->baseQty($qty, $unit ? (int) $unit->factor : Qty::ONE);
 
                 $transfer->items()->create(['product_id' => $product->id, 'quantity' => $base]);

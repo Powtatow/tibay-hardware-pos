@@ -195,7 +195,9 @@ class SaleService
         }
 
         $limit = $cashier->discountLimitBasisPoints();
-        if ($limit !== null && $amount * 10000 > $limit * $subtotal) {
+        // percent: compare the typed % (rounding the peso amount up must not push exactly 5% over 5%)
+        $over = ($discount['type'] ?? '') === 'percent' ? $basisPoints > (int) $limit : $amount * 10000 > $limit * $subtotal;
+        if ($limit !== null && $over) {
             throw new SaleRuleViolation('Discount is over your limit of '.($limit / 100).'%.');
         }
 
