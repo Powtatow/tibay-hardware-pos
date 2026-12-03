@@ -1,9 +1,66 @@
 # Tibay Hardware POS
 
-Multi-branch hardware store POS (portfolio project). Laravel + React (Inertia) starter kit.
+A point-of-sale web app for a made-up hardware store with two branches (Tagum and Panabo). Portfolio project built with **Laravel + React (Inertia)**.
 
-Plan: `docs/superpowers/specs/2026-12-03-hardware-pos-design.md`
-Build plan: `docs/superpowers/plans/2026-12-03-hardware-pos.md`
+What it shows:
+
+- **Two branches, one database.** Every branch-owned row has a `branch_id`; managers and cashiers only ever see their own branch, and the owner sees both.
+- **Safe stock changes.** All stock moves go through one `StockService` inside database transactions with row locks. Stock can never go below zero, and every change is written to an append-only stock diary.
+- **Stock transfers** between branches in two steps (sent → received), with cancel.
+- **Roles:** owner, manager, cashier, checked on the server.
+- **Cashier screen** with barcode search, units (a box of nails takes 25 kg off the count), discounts with per-role limits, cash/GCash, and a printable receipt.
+- **Returns that need manager or owner approval**, built to be approved from a phone.
+- **Reports** with an Excel download, and a dashboard with a hand-made SVG chart.
+- Light and dark mode; works on phone, tablet and PC.
+
+Plan: `docs/superpowers/specs/2026-12-03-hardware-pos-design.md` · Build plan: `docs/superpowers/plans/2026-12-03-hardware-pos.md`
+
+## Run it (Windows)
+
+Needs PHP 8.4, Composer and Node (PHP and Composer from the Laravel installer at laravel.com/docs/installation).
+
+```powershell
+composer install
+npm install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+.\dev.cmd
+```
+
+Open http://127.0.0.1:8000. `migrate --seed` loads the demo store: about 300 products, 60 days of sales, two waiting returns and a transfer on the way.
+
+## Demo logins
+
+All demo accounts use the password `password`.
+
+| Who | Email | Sees |
+|---|---|---|
+| Owner | ramon@tibay.test | Both branches, reports, users |
+| Manager, Tagum | ana@tibay.test | Tagum only |
+| Manager, Panabo | carlo@tibay.test | Panabo only |
+| Cashier, Tagum | liza@tibay.test | Cashier screen, sales, returns |
+| Cashier, Tagum | mark@tibay.test | Same |
+| Cashier, Panabo | jun@tibay.test | Same |
+
+## Tests
+
+```powershell
+php artisan test
+```
+
+```powershell
+npm run types:check
+```
+
+## Notes and limits
+
+- Receipts are simple printed slips: **not official BIR receipts**.
+- GCash is recorded by reference number only; there's no payment connection.
+- Needs internet once hosted. Outage plan: backup pocket WiFi, then paper sales typed in later (**Sales → Enter paper sale**).
+- Version 1 limits: no offline mode, transfers are received in full only, and no credit (utang) accounts or quotations.
+- Tests use PHPUnit (Pest needs PHP 8.4.1+).
+- Before showing it through a public tunnel, set `APP_DEBUG=false` and use demo data only.
 
 ## Versions
 

@@ -9,10 +9,14 @@ use App\Exceptions\InsufficientStock;
 use App\Exceptions\SaleRuleViolation;
 use App\Models\Branch;
 use App\Models\Product;
+use App\Models\Sale;
 use App\Models\Stock;
 use App\Models\User;
+use App\Services\ReturnService;
 use App\Services\SaleService;
 use App\Services\StockService;
+use App\Services\TransferService;
+use App\Support\Qty;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +74,32 @@ class DemoSalesSeeder extends Seeder
                 }
             }
         }
+        $this->samplesForToday();
+    }
+
+    /** A couple of waiting returns and transfers so the dashboard and badges have something to show. */
+    public function samplesForToday(): void
+    {
+        $owner = User::where('role', Role::Owner)->firstOrFail();
+        [$tagum, $panabo] = Branch::orderBy('id')->get()->all();
+        $returns = app(ReturnService::class);
+        $transfers = app(TransferService::class);
+
+        foreach ([[$panabo, 'The paint can was dented when I bought it. The elbows are the wrong size.'], [$tagum, 'Bought one bag too many.']] as [$branch, $reason]) {
+            $sale = Sale::withoutGlobalScopes()->where('branch_id', $branch->id)->where('status', 'completed')
+                ->where('sold_at', '>=', now()->subDays(2))->latest('sold_at')->first();
+            if ($sale) {
+                $item = $sale->items()->first();
+                $returns->request($sale, User::where('branch_id', $branch->id)->where('role', Role::Cashier)->first(), [
+                    ['sale_item_id' => $item->id, 'qty' => Qty::format(min((int) $item->quantity, 1000)), 'condition' => 'good'],
+                ], $reason);
+            }
+        }
+
+        $pick = fn (string $sku, string $qty) => ['product_id' => Product::where('sku', $sku)->value('id'), 'product_unit_id' => null, 'qty' => $qty];
+        $old = $transfers->send($panabo, $tagum, [$pick('PVC-E'.substr(md5('1/2"'), 0, 4), '20')], User::where('email', 'carlo@tibay.test')->first());
+        $transfers->receive($old, User::where('email', 'ana@tibay.test')->first());
+        $transfers->send($tagum, $panabo, [$pick('CEM-040', '30'), $pick('PVC-P'.substr(md5('1/2"'), 0, 4), '20')], User::where('email', 'ana@tibay.test')->first());
     }
 
     /** Made-up supplier delivery: refill items that fell under 3x their low-stock level. */
