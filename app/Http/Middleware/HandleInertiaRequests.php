@@ -2,6 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ReturnStatus;
+use App\Enums\Role;
+use App\Enums\TransferStatus;
+use App\Models\SaleReturn;
+use App\Models\Transfer;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,6 +38,22 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array<string, mixed>
      */
+    /** Badge counts for the menu. Branch scopes already limit what managers see. */
+    private function alerts(Request $request): array
+    {
+        $user = $request->user();
+        if (! $user || $user->role === Role::Cashier) {
+            return ['returnsWaiting' => 0, 'transfersIncoming' => 0];
+        }
+
+        return [
+            'returnsWaiting' => SaleReturn::where('status', ReturnStatus::Waiting)->count(),
+            'transfersIncoming' => Transfer::where('status', TransferStatus::InTransit)
+                ->when(! $user->isOwner(), fn ($q) => $q->where('to_branch_id', $user->branch_id))
+                ->count(),
+        ];
+    }
+
     public function share(Request $request): array
     {
         return [
@@ -40,7 +61,9 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'branchName' => fn () => $request->user()?->branch?->name ?? ($request->user() ? 'All branches' : null),
             ],
+            'alerts' => fn () => $this->alerts($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -1,7 +1,16 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    ArrowLeftRight,
+    BarChart3,
+    BookText,
+    LayoutGrid,
+    Package,
+    ReceiptText,
+    ShoppingCart,
+    Undo2,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -13,38 +22,38 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+type Role = 'owner' | 'manager' | 'cashier';
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
+const allItems: (NavItem & { roles: Role[] })[] = [
+    { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid, roles: ['owner', 'manager'] },
+    { title: 'Sell', href: '/pos', icon: ShoppingCart, roles: ['owner', 'manager', 'cashier'] },
+    { title: 'Sales', href: '/sales', icon: ReceiptText, roles: ['owner', 'manager', 'cashier'] },
+    { title: 'Returns', href: '/returns', icon: Undo2, roles: ['owner', 'manager', 'cashier'] },
+    { title: 'Products', href: '/products', icon: Package, roles: ['owner', 'manager', 'cashier'] },
+    { title: 'Transfers', href: '/transfers', icon: ArrowLeftRight, roles: ['owner', 'manager'] },
+    { title: 'Stock diary', href: '/diary', icon: BookText, roles: ['owner', 'manager'] },
+    { title: 'Reports', href: '/reports', icon: BarChart3, roles: ['owner', 'manager'] },
+    { title: 'Users', href: '/users', icon: Users, roles: ['owner'] },
 ];
 
 export function AppSidebar() {
+    const { auth, alerts } = usePage().props;
+    const role = auth.user.role;
+    const badges: Record<string, number> = { Returns: alerts.returnsWaiting, Transfers: alerts.transfersIncoming };
+    const items = allItems
+        .filter((i) => i.roles.includes(role))
+        .map((i) => ({ ...i, badge: badges[i.title] || undefined }));
+    const home = role === 'cashier' ? '/pos' : '/dashboard';
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={home} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -53,11 +62,10 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={items} />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
