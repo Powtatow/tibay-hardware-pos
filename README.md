@@ -10,7 +10,8 @@ What it shows:
 - **Roles:** owner, manager, cashier, checked on the server.
 - **Cashier screen** with barcode search, units (a box of nails takes 25 kg off the count), discounts with per-role limits, cash/GCash, and a printable receipt.
 - **Returns that need manager or owner approval**, built to be approved from a phone.
-- **Reports** with an Excel download, and a dashboard with a hand-made SVG chart.
+- **Cash shifts:** cashiers count the pondo at start and the drawer at end (blind count). Any difference, even ₱1, stays on record for the manager and owner. Cash outs need a receipt photo and someone else's approval; GCash payments are checked Found / Not found.
+- **Reports** with an Excel download, and a dashboard with a hand-made SVG chart (lines, smooth or bars).
 - Light and dark mode; works on phone, tablet and PC.
 
 Plan: `docs/superpowers/specs/2026-12-03-hardware-pos-design.md` · Build plan: `docs/superpowers/plans/2026-12-03-hardware-pos.md`

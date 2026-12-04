@@ -11,7 +11,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
-            alerts: { returnsWaiting: number; transfersIncoming: number };
+            alerts: { returnsWaiting: number; transfersIncoming: number; cashOutsWaiting: number; gcashUnchecked: number };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

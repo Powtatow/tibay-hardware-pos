@@ -79,6 +79,7 @@ class ShiftController extends Controller
                 'notes' => $shift->notes->map(fn ($n) => ['note' => $n->note, 'by' => $n->user->name, 'at' => $n->created_at->format('j M g:i A')]),
             ],
             'canNote' => $user->isOwner(),
+            'canSeePhotos' => $user->managesBranch($shift->branch_id),
         ]);
     }
 

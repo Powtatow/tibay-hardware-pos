@@ -1,6 +1,6 @@
 # Cash Shifts (drawer count) — Design
 
-Status: DRAFT, waiting for approval. Nothing is built yet.
+Status: APPROVED and BUILT (2026-12-04).
 Date: 2026-12-04. Adds to `2026-12-03-hardware-pos-design.md`.
 
 ## 1. Why

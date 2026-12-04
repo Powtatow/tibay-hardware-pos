@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\Stock;
 use App\Models\User;
+use App\Services\CashShiftService;
 use App\Services\ReturnService;
 use App\Services\SaleService;
 use App\Services\StockService;
@@ -19,6 +20,7 @@ use App\Services\TransferService;
 use App\Support\Qty;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /** 60 days of made-up sales, oldest first so receipt numbers follow time. */
@@ -39,6 +41,10 @@ class DemoSalesSeeder extends Seeder
                 $day = CarbonImmutable::today()->subDays($daysAgo);
                 if ($daysAgo % 7 === 0) {
                     $this->weeklyDelivery($branch);
+                }
+                $shifts = app(CashShiftService::class);
+                foreach ($cashiers as $c) {
+                    $shifts->open($c, $branch, (int) $branch->pondo, $day->setTime(7, 55));
                 }
                 $count = mt_rand(...$perDay) - ($day->isSunday() ? 6 : 0);
                 $times = collect(range(1, max(1, $count)))->map(fn () => $day->setTime(mt_rand(8, 17), mt_rand(0, 59)))
@@ -72,8 +78,21 @@ class DemoSalesSeeder extends Seeder
                         // ran out in the made-up history; skip like a customer who walked away
                     }
                 }
+
+                if ($daysAgo > 0) { // today's shifts stay open: the cashiers are still working
+                    foreach ($cashiers as $c) {
+                        $shift = $shifts->openShiftOf($c, $branch);
+                        $roll = mt_rand(1, 30);
+                        $off = $roll === 1 ? -mt_rand(2, 50) * 1000 : ($roll === 2 ? mt_rand(1, 10) * 1000 : 0); // a few short/over days
+                        $shifts->close($shift, $c, $shifts->expected($shift) + $off, $day->setTime(18, 5));
+                    }
+                }
             }
         }
+        // older GCash payments were already checked by the owner; one could not be found
+        Sale::withoutGlobalScopes()->where('gcash_check', 'unchecked')->where('sold_at', '<', CarbonImmutable::today()->subDays(2))
+            ->update(['gcash_check' => 'found', 'gcash_checked_by' => User::where('role', Role::Owner)->value('id'), 'gcash_checked_at' => now()]);
+        Sale::withoutGlobalScopes()->where('gcash_check', 'found')->latest('sold_at')->first()?->update(['gcash_check' => 'not_found']);
         $this->samplesForToday();
     }
 
@@ -94,6 +113,11 @@ class DemoSalesSeeder extends Seeder
                     ['sale_item_id' => $item->id, 'qty' => Qty::format(min((int) $item->quantity, 1000)), 'condition' => 'good'],
                 ], $reason);
             }
+        }
+
+        $liza = User::where('email', 'liza@tibay.test')->first();
+        if ($shift = app(CashShiftService::class)->openShiftOf($liza)) {
+            app(CashShiftService::class)->requestCashOut($shift, $liza, 85000, 'Delivery fee for cement', 'Driver Jojo, XYZ Trucking', UploadedFile::fake()->image('sample-receipt.png', 300, 400));
         }
 
         $pick = fn (string $sku, string $qty) => ['product_id' => Product::where('sku', $sku)->value('id'), 'product_unit_id' => null, 'qty' => $qty];

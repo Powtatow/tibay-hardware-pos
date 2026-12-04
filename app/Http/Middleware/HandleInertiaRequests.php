@@ -5,7 +5,9 @@ namespace App\Http\Middleware;
 use App\Enums\ReturnStatus;
 use App\Enums\Role;
 use App\Enums\TransferStatus;
+use App\Models\CashMovement;
 use App\Models\SaleReturn;
+use App\Services\ReportService;
 use App\Models\Transfer;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,7 +45,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         if (! $user || $user->role === Role::Cashier) {
-            return ['returnsWaiting' => 0, 'transfersIncoming' => 0];
+            return ['returnsWaiting' => 0, 'transfersIncoming' => 0, 'cashOutsWaiting' => 0, 'gcashUnchecked' => 0];
         }
 
         return [
@@ -51,6 +53,8 @@ class HandleInertiaRequests extends Middleware
             'transfersIncoming' => Transfer::where('status', TransferStatus::InTransit)
                 ->when(! $user->isOwner(), fn ($q) => $q->where('to_branch_id', $user->branch_id))
                 ->count(),
+            'cashOutsWaiting' => CashMovement::where('status', 'waiting')->count(),
+            'gcashUnchecked' => app(ReportService::class)->gcashCount('unchecked'),
         ];
     }
 

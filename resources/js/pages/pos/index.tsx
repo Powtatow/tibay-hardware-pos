@@ -1,8 +1,9 @@
-﻿import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Minus, Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ShiftPanel, type OpenShift } from '@/components/shift-panel';
 import { peso, qty as fmtQty } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +26,8 @@ type Props = {
     products: Product[];
     discountLimit: number | null;
     paper: boolean;
+    shift: OpenShift | null;
+    pondo: number;
 };
 type CartLine = { key: string; product: Product; unit: Unit | null; qty: string };
 
@@ -35,7 +38,7 @@ const toCentavos = (s: string) => {
     return /^\d+(\.\d{1,2})?$/.test(clean) ? Math.round(parseFloat(clean) * 100) : NaN;
 };
 
-export default function Pos({ branch, branches, products, discountLimit, paper }: Props) {
+export default function Pos({ branch, branches, products, discountLimit, paper, shift, pondo }: Props) {
     const errors = usePage().props.errors as Record<string, string>;
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
@@ -122,7 +125,8 @@ export default function Pos({ branch, branches, products, discountLimit, paper }
         );
     };
 
-    const canComplete = cart.length > 0 && !busy && (!paper || soldAt !== '') && (method === 'gcash' ? gcashRef.trim() !== '' : change !== null && change >= 0);
+    const noDrawer = !paper && !shift && method === 'cash'; // cash needs an open shift
+    const canComplete = cart.length > 0 && !busy && !noDrawer && (!paper || soldAt !== '') && (method === 'gcash' ? gcashRef.trim() !== '' : change !== null && change >= 0);
 
     return (
         <>
@@ -144,6 +148,7 @@ export default function Pos({ branch, branches, products, discountLimit, paper }
                             <span className="text-sm text-muted-foreground">{branch.name} branch</span>
                         )}
                     </div>
+                    {!paper && <ShiftPanel shift={shift} pondo={pondo} branchId={branch.id} />}
                     {paper && (
                         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-input bg-surface-2 p-3">
                             <div className="flex flex-col gap-1.5">
@@ -303,6 +308,7 @@ export default function Pos({ branch, branches, products, discountLimit, paper }
                         {(errors.sale || errors.branch_id || errors.sold_at) && (
                             <p role="alert" className="rounded-md bg-bad-bg px-3 py-2 text-sm font-medium text-bad">{errors.sale || errors.branch_id || errors.sold_at}</p>
                         )}
+                        {noDrawer && <p className="rounded-md bg-warn-bg px-3 py-2 text-sm text-warn">Start your shift to take cash. GCash works without a shift.</p>}
                         <Button variant="safety" className="h-[54px] text-base" disabled={!canComplete} onClick={complete}>
                             {busy ? 'Saving…' : `Complete sale · ${peso(total)}`}
                         </Button>

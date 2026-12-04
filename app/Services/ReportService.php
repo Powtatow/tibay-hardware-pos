@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\ReturnStatus;
 use App\Enums\SaleStatus;
 use App\Models\Branch;
+use App\Models\CashMovement;
+use App\Models\CashShift;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\Stock;
@@ -55,6 +57,12 @@ class ReportService
                 ->groupBy('users.id', 'users.name', 'branches.name')->orderByDesc('amount')->get()
                 ->map(fn ($r) => ['name' => $r->name, 'branch' => $r->branch, 'count' => (int) $r->cnt, 'amount' => (int) $r->amount, 'discounts' => (int) $r->discounts])->all(),
             'lowStock' => $this->lowStock($branchId),
+            'cashDifferences' => CashShift::query()->forBranch($branchId)->where('cash_shifts.status', 'closed')
+                ->whereBetween('cash_shifts.closed_at', [$from->startOfDay(), $to->endOfDay()])
+                ->join('users', 'users.id', '=', 'cash_shifts.user_id')->join('branches', 'branches.id', '=', 'cash_shifts.branch_id')
+                ->selectRaw('users.name, branches.name as branch, count(*) as shifts, sum(case when difference < 0 then -difference else 0 end) as short, sum(case when difference > 0 then difference else 0 end) as over_amount')
+                ->groupBy('users.id', 'users.name', 'branches.name')->orderByDesc('short')->get()
+                ->map(fn ($r) => ['name' => $r->name, 'branch' => $r->branch, 'shifts' => (int) $r->shifts, 'short' => (int) $r->short, 'over' => (int) $r->over_amount])->all(),
             'stockValue' => Stock::query()->forBranch($branchId)->join('products', 'products.id', '=', 'stocks.product_id')
                 ->join('branches', 'branches.id', '=', 'stocks.branch_id')
                 ->selectRaw('branches.name, sum(products.cost * stocks.quantity) / 1000 as value')
@@ -64,6 +72,12 @@ class ReportService
                 ->whereBetween('sent_at', [$from->startOfDay(), $to->endOfDay()])->latest('sent_at')->limit(50)->get()
                 ->map(fn ($t) => ['code' => 'TR-'.str_pad((string) $t->id, 4, '0', STR_PAD_LEFT), 'from' => $t->fromBranch->name, 'to' => $t->toBranch->name, 'items' => $t->items_count, 'status' => $t->status->value, 'sent_at' => $t->sent_at->format('d M Y')])->all(),
         ];
+    }
+
+    public function gcashCount(string $state, ?CarbonImmutable $since = null): int
+    {
+        return Sale::query()->where('gcash_check', $state)->when($since, fn ($q) => $q->where('sold_at', '>=', $since))->count()
+            + SaleReturn::query()->where('gcash_check', $state)->when($since, fn ($q) => $q->where('decided_at', '>=', $since))->count();
     }
 
     public function lowStock(?int $branchId = null): array
@@ -116,6 +130,12 @@ class ReportService
                 'transfers' => Transfer::query()->where('status', 'in_transit')->with(['fromBranch:id,name', 'toBranch:id,name'])->withCount('items')->latest('sent_at')->limit(5)->get()
                     ->map(fn ($t) => ['id' => $t->id, 'code' => 'TR-'.str_pad((string) $t->id, 4, '0', STR_PAD_LEFT), 'from' => $t->fromBranch->name, 'to' => $t->toBranch->name, 'items' => $t->items_count, 'sent_at' => $t->sent_at->format('g:i A')])->all(),
                 'lowStock' => $low->count(),
+                'shortShifts' => CashShift::query()->with(['cashier:id,name', 'branch:id,name'])->where('status', 'closed')
+                    ->where('difference', '!=', 0)->where('closed_at', '>=', $today->subDays(7))->latest('closed_at')->limit(5)->get()
+                    ->map(fn ($s) => ['id' => $s->id, 'cashier' => $s->cashier->name, 'branch' => $s->branch->name, 'difference' => (int) $s->difference, 'date' => $s->closed_at->format('D j M')])->all(),
+                'cashOutsWaiting' => CashMovement::query()->where('status', 'waiting')->count(),
+                'gcashUnchecked' => $this->gcashCount('unchecked'),
+                'gcashNotFound' => $this->gcashCount('not_found', $today->subDays(30)),
             ],
         ];
     }

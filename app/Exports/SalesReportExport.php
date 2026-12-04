@@ -26,6 +26,7 @@ class SalesReportExport implements Export, WithMultipleSheets
             $this->sheet('By branch', ['Branch', 'Sales (PHP)', 'Number of sales'], array_map(fn ($b) => [$b['name'], $p($b['total']), $b['count']], $r['byBranch'])),
             $this->sheet('Best sellers', ['Product', 'Quantity', 'Unit', 'Amount (PHP)'], array_map(fn ($b) => [$b['name'], $q($b['qty']), $b['base_unit'], $p($b['amount'])], $r['best'])),
             $this->sheet('By cashier', ['Cashier', 'Branch', 'Sales', 'Amount (PHP)', 'Discounts (PHP)'], array_map(fn ($c) => [$c['name'], $c['branch'], $c['count'], $p($c['amount']), $p($c['discounts'])], $r['byCashier'])),
+            $this->sheet('Cash differences', ['Cashier', 'Branch', 'Shifts', 'Total short (PHP)', 'Total over (PHP)'], array_map(fn ($c) => [$c['name'], $c['branch'], $c['shifts'], $p($c['short']), $p($c['over'])], $r['cashDifferences'])),
             $this->sheet('Low stock', ['Product', 'Branch', 'In stock', 'Low level', 'Unit'], array_map(fn ($l) => [$l['name'], $l['branch'], $q($l['quantity']), $q($l['level']), $l['base_unit']], $r['lowStock'])),
             $this->sheet('Stock value', ['Branch', 'Value at cost (PHP)'], array_map(fn ($s) => [$s['name'], $p($s['value'])], $r['stockValue'])),
             $this->sheet('Transfers', ['Code', 'From', 'To', 'Items', 'Status', 'Sent'], array_map(fn ($t) => [$t['code'], $t['from'], $t['to'], $t['items'], $t['status'], $t['sent_at']], $r['transfers'])),

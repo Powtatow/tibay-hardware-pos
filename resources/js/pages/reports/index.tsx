@@ -12,6 +12,7 @@ type Props = {
     best: { name: string; base_unit: string; amount: number; qty: number }[];
     byCashier: { name: string; branch: string; count: number; amount: number; discounts: number }[];
     lowStock: { name: string; branch: string; quantity: number; level: number; base_unit: string }[];
+    cashDifferences: { name: string; branch: string; shifts: number; short: number; over: number }[];
     stockValue: { name: string; value: number }[];
     transfers: { code: string; from: string; to: string; items: number; status: string; sent_at: string }[];
     branches: { id: number; name: string }[];
@@ -105,6 +106,26 @@ export default function Reports(p: Props) {
                         </div>
                     </section>
                 </div>
+
+                <section className={`${card} overflow-hidden`}>
+                    <h2 className="px-5 pt-4.5 pb-2.5 text-base font-bold">Cash differences by cashier</h2>
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[480px] text-sm">
+                            <thead className="text-left"><tr><th className={th}>Cashier</th><th className={`${th} text-right`}>Shifts</th><th className={`${th} text-right`}>Total short</th><th className={`${th} text-right`}>Total over</th></tr></thead>
+                            <tbody>
+                                {p.cashDifferences.map((c) => (
+                                    <tr key={c.name + c.branch} className="border-t border-background">
+                                        <td className="px-4 py-3"><div className="font-semibold">{c.name}</div><div className="text-xs text-muted-foreground">{c.branch}</div></td>
+                                        <td className="px-4 py-3 text-right tabular">{c.shifts}</td>
+                                        <td className={`px-4 py-3 text-right tabular ${c.short > 0 ? 'font-bold text-bad' : ''}`}>{peso(c.short)}</td>
+                                        <td className={`px-4 py-3 text-right tabular ${c.over > 0 ? 'font-semibold text-warn' : ''}`}>{peso(c.over)}</td>
+                                    </tr>
+                                ))}
+                                {p.cashDifferences.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">No closed shifts in this period.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
 
                 <div className="flex flex-wrap items-start gap-5">
                     <section className={`${card} min-w-0 flex-[3_1_420px] overflow-hidden`}>

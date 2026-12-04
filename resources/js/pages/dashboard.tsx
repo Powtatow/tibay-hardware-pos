@@ -12,6 +12,10 @@ type Props = {
         returns: { id: number; code: string; branch: string; amount: number; reason: string }[];
         transfers: { id: number; code: string; from: string; to: string; items: number; sent_at: string }[];
         lowStock: number;
+        shortShifts: { id: number; cashier: string; branch: string; difference: number; date: string }[];
+        cashOutsWaiting: number;
+        gcashUnchecked: number;
+        gcashNotFound: number;
     };
     greeting: string;
     today: string;
@@ -20,7 +24,15 @@ type Props = {
 const colors = ['var(--line-tagum)', 'var(--line-panabo)', 'var(--chart-3)', 'var(--chart-4)'];
 
 export default function Dashboard({ branches, last14, attention, greeting, today }: Props) {
-    const nothing = attention.returns.length === 0 && attention.transfers.length === 0 && attention.lowStock === 0;
+    const nothing = attention.returns.length === 0 && attention.transfers.length === 0 && attention.lowStock === 0
+        && attention.shortShifts.length === 0 && attention.cashOutsWaiting === 0 && attention.gcashUnchecked === 0 && attention.gcashNotFound === 0;
+    const row = (tone: 'bad' | 'warn' | 'info', chip: string, text: string, href: string, action: string) => (
+        <div key={text} className="flex flex-wrap items-center gap-3 border-t border-background px-5 py-3">
+            <StatusChip tone={tone}>{chip}</StatusChip>
+            <span className="min-w-0 flex-[1_1_260px] text-sm">{text}</span>
+            <Button asChild variant="outline" className="h-10"><Link href={href}>{action}</Link></Button>
+        </div>
+    );
 
     return (
         <>
@@ -51,6 +63,10 @@ export default function Dashboard({ branches, last14, attention, greeting, today
                 <section aria-label="Needs your attention" className="rounded-xl border bg-card py-2">
                     <h2 className="px-5 py-3 text-base font-bold">Needs your attention</h2>
                     {nothing && <p className="border-t border-background px-5 py-4 text-sm text-muted-foreground">All clear. Nothing is waiting for you.</p>}
+                    {attention.shortShifts.map((s) => row(s.difference < 0 ? 'bad' : 'warn', s.difference < 0 ? 'Cash short' : 'Cash over', `${s.difference < 0 ? 'Short' : 'Over'} ${peso(Math.abs(s.difference))} · ${s.cashier}, ${s.branch} · ${s.date}`, `/shifts/${s.id}`, 'Open'))}
+                    {attention.cashOutsWaiting > 0 && row('warn', 'Cash out', `${attention.cashOutsWaiting} cash out${attention.cashOutsWaiting === 1 ? '' : 's'} waiting for approval`, '/shifts', 'Review')}
+                    {attention.gcashNotFound > 0 && row('bad', 'GCash', `${attention.gcashNotFound} GCash payment${attention.gcashNotFound === 1 ? '' : 's'} not found in the last 30 days`, '/gcash?show=not_found', 'See list')}
+                    {attention.gcashUnchecked > 0 && row('info', 'GCash', `${attention.gcashUnchecked} GCash payment${attention.gcashUnchecked === 1 ? '' : 's'} not checked yet`, '/gcash', 'Check')}
                     {attention.returns.map((r) => (
                         <div key={r.id} className="flex flex-wrap items-center gap-3 border-t border-background px-5 py-3">
                             <StatusChip tone="warn">Return</StatusChip>

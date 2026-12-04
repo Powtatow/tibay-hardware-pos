@@ -231,6 +231,28 @@ class CashShiftTest extends TestCase
     }
 
     #[Test]
+    public function it_puts_shortages_cash_outs_and_gcash_on_the_dashboard_reports_and_badges(): void
+    {
+        $this->open();
+        $s = $this->shift();
+        $this->sell(PaymentMethod::Gcash);
+        $this->actingAs($this->cashier)->post("/shifts/{$s->id}/cash-out", ['amount' => '200', 'reason' => 'Delivery', 'paid_to' => 'Driver', 'photo' => $this->photo()]);
+        $this->actingAs($this->cashier)->post("/shifts/{$s->id}/close", ['counted' => '2,950']);
+        $owner = $this->makeUser(Role::Owner);
+
+        $this->actingAs($owner)->get('/dashboard')->assertInertia(fn (Assert $p) => $p
+            ->where('attention.shortShifts.0.difference', -5000)
+            ->where('attention.cashOutsWaiting', 1)
+            ->where('attention.gcashUnchecked', 1)
+            ->where('alerts.cashOutsWaiting', 1)
+            ->where('alerts.gcashUnchecked', 1));
+
+        $this->actingAs($owner)->get('/reports?from='.now()->toDateString().'&to='.now()->toDateString())->assertInertia(fn (Assert $p) => $p
+            ->where('cashDifferences.0.short', 5000)
+            ->where('cashDifferences.0.shifts', 1));
+    }
+
+    #[Test]
     public function it_lets_only_the_owner_set_the_pondo_and_add_notes(): void
     {
         $this->actingAs($this->makeUser(Role::Manager, $this->tagum))->put('/branches', ['pondo' => [$this->tagum->id => '5,000']])->assertForbidden();
