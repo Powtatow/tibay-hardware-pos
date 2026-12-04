@@ -14,6 +14,18 @@ What it shows:
 - **Reports** with an Excel download, and a dashboard with a hand-made SVG chart (lines, smooth or bars).
 - Light and dark mode; works on phone, tablet and PC.
 
+## Screenshots
+
+| Owner dashboard | Cashier screen |
+|---|---|
+| ![Owner dashboard](docs/screenshots/01-dashboard.png) | ![Cashier screen](docs/screenshots/02-cashier-screen.png) |
+| **Shifts and cash outs** | **Reports** |
+| ![Shifts and cash outs](docs/screenshots/03-shifts-cash-outs.png) | ![Reports](docs/screenshots/04-reports.png) |
+| **Products and stock** | **Stock transfer** |
+| ![Products and stock](docs/screenshots/05-products-stock.png) | ![Stock transfer](docs/screenshots/06-transfer.png) |
+| **Light mode** | **Approving a return on a phone** |
+| ![Light mode](docs/screenshots/07-dashboard-light.png) | <img src="docs/screenshots/08-phone-return-approval.png" alt="Approving a return on a phone" width="260"> |
+
 Plan: `docs/superpowers/specs/2026-12-03-hardware-pos-design.md` · Build plan: `docs/superpowers/plans/2026-12-03-hardware-pos.md`
 
 ## Run it (Windows)
@@ -63,6 +75,7 @@ npm run types:check
 - Needs internet once hosted. Outage plan: backup pocket WiFi, then paper sales typed in later (**Sales → Enter paper sale**).
 - Version 1 limits: no offline mode, transfers are received in full only, and no credit (utang) accounts or quotations.
 - Tests use PHPUnit (Pest needs PHP 8.4.1+).
+- **Security:** `composer audit` lists Symfony advisories whose fixes need PHP 8.4.1+. This PC runs 8.4.0; update PHP, then run `composer update` before going online.
 - Before showing it through a public tunnel, set `APP_DEBUG=false` and use demo data only.
 
 ## Versions
