@@ -9,15 +9,17 @@ type Props = {
     sale: {
         id: number; receipt_no: string; sold_at: string; branch: string; cashier: string;
         subtotal: number; discount_amount: number; discount_reason: string | null; total: number;
-        payment_method: string; gcash_ref: string | null; status: string; void_reason: string | null; is_paper: boolean;
+        payment_method: string; gcash_ref: string | null; has_gcash_photo: boolean; status: string; void_reason: string | null; is_paper: boolean;
         items: { id: number; name: string; unit_name: string; quantity: number; unit_price: number; line_total: number }[];
         returns: { id: number; status: string; refund_amount: number }[];
     };
     canVoid: boolean;
     canReturn: boolean;
+    canAddGcashPhoto: boolean;
 };
 
-export default function SaleShow({ sale, canVoid, canReturn }: Props) {
+export default function SaleShow({ sale, canVoid, canReturn, canAddGcashPhoto }: Props) {
+    const photo = useForm<{ photo: File | null }>({ photo: null });
     const form = useForm({ reason: '' });
     const errors = form.errors as Record<string, string>;
 
@@ -62,6 +64,27 @@ export default function SaleShow({ sale, canVoid, canReturn }: Props) {
                         <span className="text-muted-foreground">{sale.payment_method === 'cash' ? 'Cash' : `GCash · ${sale.gcash_ref}`}</span>
                     </div>
                 </div>
+
+                {sale.payment_method === 'gcash' && (sale.has_gcash_photo || canAddGcashPhoto) && (
+                    <section className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4">
+                        {sale.has_gcash_photo ? (
+                            <>
+                                <a href={`/sales/${sale.id}/gcash-photo`} target="_blank" rel="noreferrer">
+                                    <img src={`/sales/${sale.id}/gcash-photo`} alt="Customer's GCash screen" className="h-32 w-20 rounded-md border object-cover" />
+                                </a>
+                                <span className="text-sm text-muted-foreground">Photo of the customer's GCash screen. The real check is still Found / Not found in the shop's GCash app.</span>
+                            </>
+                        ) : (
+                            <form className="flex flex-wrap items-center gap-2.5" onSubmit={(e) => { e.preventDefault(); photo.post(`/sales/${sale.id}/gcash-photo`, { forceFormData: true, preserveScroll: true }); }}>
+                                <label htmlFor="gphoto" className="w-full text-sm font-semibold">Add a photo of the customer's GCash screen</label>
+                                <input id="gphoto" type="file" accept="image/*" capture="environment" onChange={(e) => photo.setData('photo', e.target.files?.[0] ?? null)}
+                                    className="text-sm file:mr-3 file:h-10 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm" />
+                                <Button type="submit" variant="outline" className="h-11" disabled={photo.processing || !photo.data.photo}>Save photo</Button>
+                                {(photo.errors as Record<string, string>).photo && <p role="alert" className="w-full text-sm text-bad">{(photo.errors as Record<string, string>).photo}</p>}
+                            </form>
+                        )}
+                    </section>
+                )}
 
                 {sale.returns.length > 0 && (
                     <section className="rounded-xl border bg-card p-4">

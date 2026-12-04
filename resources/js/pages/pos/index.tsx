@@ -51,6 +51,7 @@ export default function Pos({ branch, branches, products, discountLimit, paper, 
     const [discReason, setDiscReason] = useState('');
     const [busy, setBusy] = useState(false);
     const [soldAt, setSoldAt] = useState('');
+    const [gcashPhoto, setGcashPhoto] = useState<File | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
     const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))] as string[], [products]);
@@ -106,6 +107,7 @@ export default function Pos({ branch, branches, products, discountLimit, paper, 
         setGcashRef('');
         setDiscValue('');
         setDiscReason('');
+        setGcashPhoto(null);
     };
 
     const complete = () => {
@@ -120,8 +122,9 @@ export default function Pos({ branch, branches, products, discountLimit, paper, 
                 cash_given: method === 'cash' ? cashGiven : '',
                 gcash_ref: method === 'gcash' ? gcashRef : '',
                 discount: discValue.trim() ? { type: discType, value: discValue, reason: discReason } : null,
+                ...(method === 'gcash' && gcashPhoto ? { gcash_photo: gcashPhoto } : {}),
             },
-            { onFinish: () => setBusy(false), onSuccess: () => reset() },
+            { forceFormData: method === 'gcash' && gcashPhoto !== null, onFinish: () => setBusy(false), onSuccess: () => reset() },
         );
     };
 
@@ -303,6 +306,10 @@ export default function Pos({ branch, branches, products, discountLimit, paper, 
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="gcash" className="text-[13px] font-semibold">GCash reference number</label>
                                 <Input id="gcash" value={gcashRef} onChange={(e) => setGcashRef(e.target.value)} className="h-11 font-mono" />
+                                <label htmlFor="gcash-photo" className="pt-1 text-[13px] font-semibold">Photo of customer's GCash screen <span className="font-normal text-muted-foreground">(optional)</span></label>
+                                <input id="gcash-photo" type="file" accept="image/*" capture="environment" onChange={(e) => setGcashPhoto(e.target.files?.[0] ?? null)}
+                                    className="text-sm file:mr-3 file:h-10 file:rounded-md file:border file:border-input file:bg-card file:px-3 file:text-sm" />
+                                {errors.gcash_photo && <span className="text-sm text-bad">{errors.gcash_photo}</span>}
                             </div>
                         )}
                         {(errors.sale || errors.branch_id || errors.sold_at) && (

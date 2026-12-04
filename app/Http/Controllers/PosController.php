@@ -81,7 +81,8 @@ class PosController extends Controller
             'discount.type' => ['nullable', 'in:percent,amount'],
             'discount.value' => ['nullable', 'string', 'max:20'],
             'discount.reason' => ['nullable', 'string', 'max:60'],
-        ], ['branch_id.required' => 'Pick which branch this sale is for.']);
+            'gcash_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], ['branch_id.required' => 'Pick which branch this sale is for.', 'gcash_photo.image' => 'The GCash photo must be a picture (jpg, png or webp).']);
 
         $branch = $this->sellingBranch($user, $data['branch_id'] ?? null);
 
@@ -90,6 +91,10 @@ class PosController extends Controller
             $sale = $sales->complete($user, $branch, $data['lines'], PaymentMethod::from($data['payment_method']), $cash, $data['gcash_ref'] ?? null, $data['discount'] ?? null, $paperTime, $paperTime !== null);
         } catch (SaleRuleViolation|InsufficientStock|InvalidArgumentException $e) {
             throw ValidationException::withMessages(['sale' => $e->getMessage()]);
+        }
+
+        if ($sale->payment_method === PaymentMethod::Gcash && $request->hasFile('gcash_photo')) {
+            $sale->update(['gcash_photo_path' => $request->file('gcash_photo')->store('gcash', 'local')]);
         }
 
         return to_route('sales.receipt', $sale);

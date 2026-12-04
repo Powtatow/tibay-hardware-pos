@@ -43,6 +43,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
     Route::get('sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
     Route::post('sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
+    Route::post('sales/{sale}/gcash-photo', [SaleController::class, 'addGcashPhoto'])->name('sales.gcash-photo.store');
+    Route::get('sales/{sale}/gcash-photo', [SaleController::class, 'gcashPhoto'])->name('sales.gcash-photo');
 
     Route::middleware('role:owner,manager')->group(function () {
         Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');

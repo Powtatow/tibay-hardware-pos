@@ -73,7 +73,7 @@ class ShiftController extends Controller
                 'cash_refunds' => (int) $refunds->where('refund_method', PaymentMethod::Cash)->sum('refund_amount'),
                 'sales' => $sales->map(fn ($s) => [
                     'id' => $s->id, 'receipt_no' => $s->receipt_no, 'at' => $s->sold_at->format('g:i A'), 'total' => (int) $s->total,
-                    'method' => $s->payment_method->value, 'status' => $s->status->value, 'gcash_ref' => $s->gcash_ref, 'gcash_check' => $s->gcash_check,
+                    'method' => $s->payment_method->value, 'status' => $s->status->value, 'gcash_ref' => $s->gcash_ref, 'gcash_check' => $s->gcash_check, 'has_photo' => $s->gcash_photo_path !== null,
                 ]),
                 'movements' => $moves->map(fn ($m) => $this->movement($m)),
                 'notes' => $shift->notes->map(fn ($n) => ['note' => $n->note, 'by' => $n->user->name, 'at' => $n->created_at->format('j M g:i A')]),
@@ -161,7 +161,7 @@ class ShiftController extends Controller
     {
         $show = $request->query('show', 'unchecked');
         $map = fn (string $kind) => fn ($r) => [
-            'kind' => $kind, 'id' => $r->id, 'ref' => $r->gcash_ref, 'branch' => $r->branch->name, 'check' => $r->gcash_check,
+            'kind' => $kind, 'id' => $r->id, 'ref' => $r->gcash_ref, 'has_photo' => $kind === 'sale' && $r->gcash_photo_path !== null, 'branch' => $r->branch->name, 'check' => $r->gcash_check,
             'amount' => (int) ($kind === 'sale' ? $r->total : $r->refund_amount),
             'label' => $kind === 'sale' ? "Sale {$r->receipt_no}" : 'Refund RT-'.str_pad((string) $r->id, 4, '0', STR_PAD_LEFT),
             'at' => ($kind === 'sale' ? $r->sold_at : $r->decided_at)->format('D j M g:i A'),

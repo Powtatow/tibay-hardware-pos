@@ -51,6 +51,13 @@ GCash money goes to the shop's GCash account, not the drawer, so it is checked s
 4. GCash sales not checked yet stay on the dashboard ("12 GCash payments not checked yet") until checked.
 5. Cashiers cannot mark their own GCash sales. *(My call.)*
 
+## 4c. Optional GCash photo (user decision 2026-12-04)
+
+- At the sale: optional photo of the customer's GCash screen (camera on tablet/phone, webcam on PC).
+- Later: the sale's cashier can add it the same day from any logged-in device (e.g. their phone); managers/owner any time. Added once, never replaced.
+- Private, shown on the sale, shift and GCash check pages. Extra evidence only; Found / Not found in the shop's GCash app stays the real check.
+- `share-wifi.cmd` opens the app to phones on the same WiFi while it runs only on the PC.
+
 ## 5. Screens
 
 1. **Cashier screen (POS):** if no open shift, a box "Start your shift: count the pondo" before cash sales. Header shows "Shift open since 8:02 AM" + buttons **Cash out / Cash in** and **End shift**.

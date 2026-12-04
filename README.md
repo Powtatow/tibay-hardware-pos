@@ -29,7 +29,9 @@ php artisan migrate --seed
 .\dev.cmd
 ```
 
-Open http://127.0.0.1:8000. `migrate --seed` loads the demo store: about 300 products, 60 days of sales, two waiting returns and a transfer on the way.
+Open http://127.0.0.1:8000.
+
+**Phones on the same WiFi:** close `dev.cmd`, then run `.\share-wifi.cmd`. It prints the address to open on the phone, like `http://192.168.1.5:8000`. Use it only on a WiFi you trust. `migrate --seed` loads the demo store: about 300 products, 60 days of sales, two waiting returns and a transfer on the way.
 
 ## Demo logins
 

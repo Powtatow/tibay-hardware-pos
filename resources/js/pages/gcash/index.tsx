@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { peso } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-type Row = { kind: 'sale' | 'refund'; id: number; ref: string; branch: string; check: string; amount: number; label: string; at: string };
+type Row = { kind: 'sale' | 'refund'; id: number; ref: string; has_photo: boolean; branch: string; check: string; amount: number; label: string; at: string };
 
 export default function GcashIndex({ rows, show }: { rows: Row[]; show: string }) {
     const errors = usePage().props.errors as Record<string, string>;
@@ -26,6 +26,11 @@ export default function GcashIndex({ rows, show }: { rows: Row[]; show: string }
                 <div className="overflow-hidden rounded-xl border bg-card">
                     {rows.map((r) => (
                         <div key={`${r.kind}${r.id}`} className="flex flex-wrap items-center gap-3 border-b border-background px-4 py-3 last:border-0">
+                            {r.has_photo && (
+                                <a href={`/sales/${r.id}/gcash-photo`} target="_blank" rel="noreferrer" className="shrink-0">
+                                    <img src={`/sales/${r.id}/gcash-photo`} alt="Customer's GCash screen" className="h-14 w-9 rounded border object-cover" />
+                                </a>
+                            )}
                             <div className="min-w-0 flex-[1_1_220px]">
                                 <div className="font-mono text-base font-medium">{r.ref}</div>
                                 <div className="text-xs text-muted-foreground">{r.label} · {r.branch} · {r.at}</div>

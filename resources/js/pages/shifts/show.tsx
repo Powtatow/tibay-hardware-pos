@@ -12,7 +12,7 @@ type Props = {
         id: number; cashier: string; branch: string; status: string; opened_at: string; closed_at: string | null;
         expected_pondo: number; opening_count: number; expected: number; counted: number | null; difference: number | null;
         cash_sales: number; gcash_sales: number; cash_refunds: number;
-        sales: { id: number; receipt_no: string; at: string; total: number; method: string; status: string; gcash_ref: string | null; gcash_check: string | null }[];
+        sales: { id: number; receipt_no: string; at: string; total: number; method: string; status: string; gcash_ref: string | null; gcash_check: string | null; has_photo: boolean }[];
         movements: Movement[];
         notes: { note: string; by: string; at: string }[];
     };
@@ -64,7 +64,7 @@ export default function ShiftShow({ shift: s, canNote, canSeePhotos }: Props) {
                         <Line label="GCash sales" value={peso(s.gcash_sales)} strong />
                         {s.sales.filter((x) => x.method === 'gcash' && x.status === 'completed').map((x) => (
                             <div key={x.id} className="flex items-center justify-between gap-2 border-t border-background py-2 text-sm">
-                                <span><span className="font-mono">{x.gcash_ref}</span> · {peso(x.total)}</span>
+                                <span>{x.has_photo && <a href={`/sales/${x.id}/gcash-photo`} target="_blank" rel="noreferrer" className="mr-1.5 underline">photo</a>}<span className="font-mono">{x.gcash_ref}</span> · {peso(x.total)}</span>
                                 {x.gcash_check === 'found' ? <StatusChip tone="ok">Found</StatusChip> : x.gcash_check === 'not_found' ? <StatusChip tone="bad">Not found</StatusChip> : <StatusChip tone="warn">Not checked</StatusChip>}
                             </div>
                         ))}
