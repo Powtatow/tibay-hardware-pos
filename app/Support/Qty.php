@@ -15,6 +15,9 @@ final class Qty
         if (! preg_match('/^(\d+)(?:\.(\d{1,3}))?$/', $clean, $m)) {
             throw new InvalidArgumentException('Enter a quantity like 2 or 2.5 (up to 3 decimals).');
         }
+        if (strlen($m[1]) > 5) { // max 99,999.999: price x quantity stays inside a 64-bit integer
+            throw new InvalidArgumentException('That quantity is too big.');
+        }
 
         return (int) $m[1] * self::ONE + (int) str_pad($m[2] ?? '0', 3, '0');
     }

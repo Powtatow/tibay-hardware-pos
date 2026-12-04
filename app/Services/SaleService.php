@@ -18,6 +18,9 @@ use InvalidArgumentException;
 
 class SaleService
 {
+    /** ₱10,000,000.00 in centavos: keeps discount and refund math inside a 64-bit integer. */
+    public const MAX_SALE = 1_000_000_000;
+
     public function __construct(private StockService $stock, private CashShiftService $shifts) {}
 
     /**
@@ -42,6 +45,9 @@ class SaleService
         return DB::transaction(function () use ($cashier, $branch, $lines, $method, $cashGivenCentavos, $gcashRef, $discount, $soldAt, $isPaper) {
             $items = array_map(fn (array $line) => $this->priceLine($line), $lines);
             $subtotal = array_sum(array_column($items, 'line_total'));
+            if ($subtotal > self::MAX_SALE) {
+                throw new SaleRuleViolation('One sale can be at most ₱10,000,000.00. Split it into smaller sales.');
+            }
             [$discountAmount, $discountReason] = $this->discount($cashier, $subtotal, $discount);
             $total = $subtotal - $discountAmount;
 
@@ -110,7 +116,9 @@ class SaleService
             if ($sale->status === SaleStatus::Voided) {
                 throw new SaleRuleViolation('This sale is already voided.');
             }
-            if (! $sale->sold_at->isSameDay(now())) {
+            // a paper sale is backdated, so it can also be undone on the day it was typed in
+            $sameDay = $sale->sold_at->isSameDay(now()) || ($sale->is_paper && $sale->created_at->isSameDay(now()));
+            if (! $sameDay) {
                 throw new SaleRuleViolation('A sale can only be voided on the day it was made.');
             }
             if ($sale->returns()->withoutGlobalScopes()->exists()) {

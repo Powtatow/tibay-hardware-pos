@@ -83,7 +83,8 @@ class SaleController extends Controller
                 ]),
                 'returns' => $sale->returns->map(fn ($r) => ['id' => $r->id, 'status' => $r->status->value, 'refund_amount' => (int) $r->refund_amount]),
             ],
-            'canVoid' => $user->managesBranch($sale->branch_id) && $sale->status === SaleStatus::Completed && $sale->sold_at->isSameDay(now()),
+            'canVoid' => $user->managesBranch($sale->branch_id) && $sale->status === SaleStatus::Completed
+                && ($sale->sold_at->isSameDay(now()) || ($sale->is_paper && $sale->created_at->isSameDay(now()))),
             'canAddGcashPhoto' => $sale->payment_method === PaymentMethod::Gcash && $sale->gcash_photo_path === null
                 && ($user->managesBranch($sale->branch_id) || ($sale->user_id === $user->id && $sale->sold_at->isSameDay(now()))),
             'canReturn' => $sale->status === SaleStatus::Completed && $sale->sold_at->gte(now()->subDays(7)),
