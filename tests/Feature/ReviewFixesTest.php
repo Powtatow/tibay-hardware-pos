@@ -29,7 +29,7 @@ class ReviewFixesTest extends TestCase
         $this->setStock($item, $this->tagum, 10000);
 
         $sale = app(SaleService::class)->complete(
-            $this->makeUser(Role::Cashier, $this->tagum), $this->tagum,
+            $this->onShift($this->makeUser(Role::Cashier, $this->tagum)), $this->tagum,
             [['product_id' => $item->id, 'product_unit_id' => null, 'qty' => '1']],
             PaymentMethod::Cash, 100000, null, ['type' => 'percent', 'value' => '5', 'reason' => 'suki'],
         );

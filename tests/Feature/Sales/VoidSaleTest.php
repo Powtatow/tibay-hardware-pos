@@ -33,7 +33,7 @@ class VoidSaleTest extends TestCase
     private function sell(?CarbonImmutable $at = null): Sale
     {
         return app(SaleService::class)->complete(
-            $this->makeUser(Role::Cashier, $this->tagum), $this->tagum,
+            $this->onShift($this->makeUser(Role::Cashier, $this->tagum)), $this->tagum,
             [['product_id' => $this->cement->id, 'product_unit_id' => null, 'qty' => '10']],
             PaymentMethod::Cash, 300000, null, null, $at,
         );

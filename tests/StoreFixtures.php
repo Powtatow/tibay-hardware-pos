@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Stock;
 use App\Models\User;
+use App\Services\CashShiftService;
 
 /** Small builders for a two-branch store used across feature tests. */
 trait StoreFixtures
@@ -52,6 +53,16 @@ trait StoreFixtures
     protected function addUnit(Product $product, string $name, int $factorMilli, int $priceCentavos): ProductUnit
     {
         return $product->units()->create(['name' => $name, 'factor' => $factorMilli, 'price' => $priceCentavos]);
+    }
+
+    /** Makes sure the user has an open cash shift at the branch (cash sales need one). */
+    protected function onShift(User $user, ?Branch $branch = null): User
+    {
+        $branch ??= $user->branch_id ? Branch::find($user->branch_id) : $this->tagum;
+        $shifts = app(CashShiftService::class);
+        $shifts->openShiftOf($user, $branch) ?? $shifts->open($user, $branch, (int) $branch->pondo);
+
+        return $user;
     }
 
     /** Sets stock directly (test setup only; real code goes through StockService). */

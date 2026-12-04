@@ -20,7 +20,7 @@ class ReturnService
 {
     public const DAYS = 7;
 
-    public function __construct(private StockService $stock, private SaleService $sales) {}
+    public function __construct(private StockService $stock, private SaleService $sales, private CashShiftService $shifts) {}
 
     /** Quantity (thousandths of the sold unit) still returnable per sale item, counting waiting + approved returns. */
     public function remaining(Sale $sale): array
@@ -111,9 +111,16 @@ class ReturnService
 
         return DB::transaction(function () use ($return, $by, $method, $gcashRef) {
             $return = $this->lockWaiting($return);
+            // a cash refund comes out of the drawer of the cashier who asked for the return
+            $shift = null;
+            if ($method === PaymentMethod::Cash) {
+                $shift = $this->shifts->openShiftOf(User::findOrFail($return->requested_by), $return->branch)
+                    ?? throw new SaleRuleViolation('The cashier who asked for this return has no open shift. Refund by GCash, or have them start a shift.');
+            }
             $return->update([
                 'status' => ReturnStatus::Approved, 'decided_by' => $by->id, 'decided_at' => now(),
                 'refund_method' => $method, 'gcash_ref' => $method === PaymentMethod::Gcash ? $gcashRef : null,
+                'cash_shift_id' => $shift?->id, 'gcash_check' => $method === PaymentMethod::Gcash ? 'unchecked' : null,
             ]);
 
             $branch = $return->sale()->withoutGlobalScopes()->first()->branch;

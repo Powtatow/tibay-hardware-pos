@@ -5,6 +5,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UserController;
@@ -55,9 +56,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('diary', [StockController::class, 'diary'])->name('diary.index');
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+
+        Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
+        Route::post('cash-outs/{movement}/approve', [ShiftController::class, 'approveCashOut'])->name('cash-outs.approve');
+        Route::post('cash-outs/{movement}/reject', [ShiftController::class, 'rejectCashOut'])->name('cash-outs.reject');
+        Route::get('cash-outs/{movement}/photo', [ShiftController::class, 'photo'])->name('cash-outs.photo');
+        Route::get('gcash', [ShiftController::class, 'gcash'])->name('gcash.index');
+        Route::post('gcash/sales/{sale}', [ShiftController::class, 'checkSale'])->name('gcash.sale');
+        Route::post('gcash/returns/{return}', [ShiftController::class, 'checkReturn'])->name('gcash.return');
     });
 
+    // every role: own shift only (checked in the controller and service)
+    Route::post('shifts', [ShiftController::class, 'open'])->name('shifts.open');
+    Route::get('shifts/{shift}', [ShiftController::class, 'show'])->name('shifts.show');
+    Route::post('shifts/{shift}/close', [ShiftController::class, 'close'])->name('shifts.close');
+    Route::post('shifts/{shift}/cash-in', [ShiftController::class, 'cashIn'])->name('shifts.cash-in');
+    Route::post('shifts/{shift}/cash-out', [ShiftController::class, 'cashOut'])->name('shifts.cash-out');
+
     Route::middleware('role:owner')->group(function () {
+        Route::post('shifts/{shift}/notes', [ShiftController::class, 'note'])->name('shifts.notes');
+        Route::get('branches', [ShiftController::class, 'branches'])->name('branches.index');
+        Route::put('branches', [ShiftController::class, 'saveBranches'])->name('branches.update');
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::post('users', [UserController::class, 'store'])->name('users.store');
         Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');

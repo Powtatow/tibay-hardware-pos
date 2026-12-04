@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\CashShiftService;
 use App\Services\SaleService;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -32,6 +33,15 @@ class PosController extends Controller
             'products' => $this->catalog($branch),
             'discountLimit' => $request->user()->discountLimitBasisPoints(),
             'paper' => false,
+            // no expected cash here: the closing count is blind
+            'shift' => ($shift = app(CashShiftService::class)->openShiftOf($request->user(), $branch)) ? [
+                'id' => $shift->id,
+                'opened_at' => $shift->opened_at->format('g:i A'),
+                'opening_count' => (int) $shift->opening_count,
+                'pondo' => (int) $shift->expected_pondo,
+                'waitingCashOuts' => $shift->movements()->withoutGlobalScopes()->where('status', 'waiting')->count(),
+            ] : null,
+            'pondo' => (int) $branch->pondo,
         ]);
     }
 

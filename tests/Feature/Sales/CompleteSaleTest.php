@@ -58,6 +58,8 @@ class CompleteSaleTest extends TestCase
 
     private function cash(User $by, array $lines, int $cashGiven = 10_000_000, ?array $discount = null, $branch = null): Sale
     {
+        $this->onShift($by, $branch ?? $this->tagum);
+
         return $this->sales->complete($by, $branch ?? $this->tagum, $lines, PaymentMethod::Cash, $cashGiven, null, $discount);
     }
 
@@ -238,7 +240,7 @@ class CompleteSaleTest extends TestCase
     #[Test]
     public function it_sells_through_the_cashier_screen_and_shows_the_receipt(): void
     {
-        $this->actingAs($this->cashier);
+        $this->actingAs($this->onShift($this->cashier));
 
         $this->get('/pos')->assertInertia(fn (Assert $page) => $page->component('pos/index')->has('products', 4));
 
@@ -258,7 +260,7 @@ class CompleteSaleTest extends TestCase
     #[Test]
     public function it_shows_sale_errors_back_on_the_cashier_screen(): void
     {
-        $this->actingAs($this->cashier);
+        $this->actingAs($this->onShift($this->cashier));
 
         $this->post('/sales', ['lines' => [$this->line($this->cement, '1')], 'payment_method' => 'cash', 'cash_given' => '100'])
             ->assertSessionHasErrors(['sale' => 'Cash given is less than the total.']);
@@ -267,7 +269,7 @@ class CompleteSaleTest extends TestCase
     #[Test]
     public function it_makes_the_owner_pick_a_branch_to_sell_from(): void
     {
-        $this->actingAs($this->makeUser(Role::Owner));
+        $this->actingAs($this->onShift($this->makeUser(Role::Owner), $this->panabo));
 
         $this->post('/sales', ['lines' => [$this->line($this->cement, '1')], 'payment_method' => 'cash', 'cash_given' => '300'])
             ->assertSessionHasErrors('branch_id');

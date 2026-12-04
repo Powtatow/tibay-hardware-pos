@@ -18,7 +18,7 @@ use InvalidArgumentException;
 
 class SaleService
 {
-    public function __construct(private StockService $stock) {}
+    public function __construct(private StockService $stock, private CashShiftService $shifts) {}
 
     /**
      * @param  list<array{product_id:int, product_unit_id:?int, qty:string}>  $lines
@@ -44,6 +44,12 @@ class SaleService
             $subtotal = array_sum(array_column($items, 'line_total'));
             [$discountAmount, $discountReason] = $this->discount($cashier, $subtotal, $discount);
             $total = $subtotal - $discountAmount;
+
+            // cash goes into a counted drawer; paper sales were already paid during the outage
+            $shift = $isPaper ? null : $this->shifts->openShiftOf($cashier, $branch);
+            if ($method === PaymentMethod::Cash && ! $isPaper && ! $shift) {
+                throw new SaleRuleViolation('Start your shift first: count the pondo before taking cash.');
+            }
 
             $change = null;
             if ($method === PaymentMethod::Cash) {
@@ -72,6 +78,8 @@ class SaleService
                 'cash_given' => $cashGivenCentavos,
                 'change' => $change,
                 'gcash_ref' => $gcashRef,
+                'cash_shift_id' => $shift?->id,
+                'gcash_check' => $method === PaymentMethod::Gcash ? 'unchecked' : null,
                 'status' => SaleStatus::Completed,
                 'is_paper' => $isPaper,
                 'sold_at' => $soldAt ?? now(),

@@ -38,7 +38,7 @@ class ReturnFlowTest extends TestCase
         $this->paint = $this->makeProduct('Latex Paint White 4L', 'can', 68000);
         $this->setStock($this->elbow, $this->panabo, 100000);
         $this->setStock($this->paint, $this->panabo, 10000);
-        $this->cashier = $this->makeUser(Role::Cashier, $this->panabo);
+        $this->cashier = $this->onShift($this->makeUser(Role::Cashier, $this->panabo));
     }
 
     private function sale(array $lines, ?array $discount = null, ?CarbonImmutable $at = null): Sale
@@ -96,7 +96,7 @@ class ReturnFlowTest extends TestCase
     #[Test]
     public function it_refunds_the_discounted_price(): void
     {
-        $owner = $this->makeUser(Role::Owner);
+        $owner = $this->onShift($this->makeUser(Role::Owner), $this->panabo);
         $sale = app(SaleService::class)->complete($owner, $this->panabo, [['product_id' => $this->paint->id, 'product_unit_id' => null, 'qty' => '1']],
             PaymentMethod::Cash, 10_000_000, null, ['type' => 'percent', 'value' => '10', 'reason' => 'contractor']);
 

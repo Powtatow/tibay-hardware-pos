@@ -36,7 +36,7 @@ class ReportTest extends TestCase
     private function sell($branch, Product $p, string $qty, ?array $discount = null): Sale
     {
         return app(SaleService::class)->complete(
-            $this->makeUser(Role::Cashier, $branch), $branch,
+            $this->onShift($this->makeUser(Role::Cashier, $branch)), $branch,
             [['product_id' => $p->id, 'product_unit_id' => null, 'qty' => $qty]],
             PaymentMethod::Cash, 100_000_000, null, $discount,
         );
