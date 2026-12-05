@@ -14,7 +14,7 @@ What it shows:
 - **Reports** with an Excel download, and a dashboard with a hand-made SVG chart (lines, smooth or bars).
 - Light and dark mode; works on phone, tablet and PC.
 
-## Video (30 seconds)
+## Video (39 seconds, with voiceover)
 
 [![Watch the Tibay POS video](docs/video/poster.png)](docs/video/tibay-pos-promo-16x9.mp4)
 
